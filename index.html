@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arena & Palavra Online — Multiplayer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            gold: '#f4a942',
+            amber: '#d08a31',
+            bronze: '#ab6b21',
+            copper: '#864c10',
+            espresso: '#612d00',
+            cream: '#faead7',
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-cream text-espresso dark:bg-[#1a1008] dark:text-cream transition-colors duration-300 min-h-screen flex flex-col">
+
+  <!-- Cabeçalho -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-[#2a190e]/90 backdrop-blur border-b border-amber/30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-gold to-copper flex items-center justify-center text-white font-black text-xl shadow">
+          A
+        </div>
+        <div>
+          <h1 class="font-extrabold text-lg leading-tight">Arena &amp; Palavra Online</h1>
+          <p class="text-xs opacity-75">Multiplayer 2–8 Jogadores • 0 a 10 pts</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnSound" class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-amber/15 hover:bg-amber/25 border border-amber/30 transition">
+          🔊 Som: ON
+        </button>
+        <button id="btnTheme" class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-amber/15 hover:bg-amber/25 border border-amber/30 transition">
+          🌓 Tema
+        </button>
+        <button id="btnOpenSql" class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-copper text-white hover:bg-espresso transition">
+          🗄️ SQL
+        </button>
+        <button id="btnTutorial" class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-gold text-espresso hover:bg-amber transition">
+          ❓ Ajuda
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
+    <!-- Painel do Host & Timer -->
+    <section class="grid lg:grid-cols-3 gap-4">
+      <div class="lg:col-span-2 p-4 rounded-2xl bg-white/80 dark:bg-[#2a190e] border border-amber/30 shadow-sm arena-card">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="font-bold text-base">🏆 Tabela de Pontuação (0 a 10 pontos)</h2>
+          <div class="flex items-center gap-2">
+            <button id="btnAddPlayer" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-gold text-espresso hover:bg-amber transition">+ Jogador</button>
+            <button id="btnRemovePlayer" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber/20 hover:bg-amber/30 border border-amber/30 transition">- Jogador</button>
+            <button id="btnResetScores" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-copper/15 hover:bg-copper/25 border border-copper/30 transition">Zerar</button>
+          </div>
+        </div>
+        <div id="scoreboard" class="grid sm:grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-white/80 dark:bg-[#2a190e] border border-amber/30 shadow-sm flex flex-col justify-between gap-4 arena-card">
+        <div>
+          <h2 class="font-bold text-base mb-1">⚙️ Controles do Host (Jogador 1)</h2>
+          <p class="text-xs opacity-75 mb-3">Cada jogador recebe automaticamente um lado (Lado A a H).</p>
+          <label class="block text-xs font-semibold mb-1" for="timerInput">
+            Timer das Perguntas (segundos): <span id="timerLabel" class="text-bronze dark:text-gold">10s</span>
+          </label>
+          <input id="timerInput" type="range" min="5" max="60" value="10" class="w-full accent-amber" />
+        </div>
+        <div class="p-3 rounded-xl bg-cream/70 dark:bg-[#1e120a] border border-amber/20 text-xs">
+          <strong>Status:</strong> <span id="roomStatus">Modo Local • 200+ Curiosidades • 300 Frases</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Catálogo de Jogos -->
+    <section>
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-bold text-lg">🎮 Escolha um Mapa / Jogo</h2>
+        <span class="text-xs opacity-70" id="gamesCountLabel"></span>
+      </div>
+      <div id="gamesGrid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+    </section>
+  </main>
+
+  <!-- Modal do Jogo -->
+  <div id="gameModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-3">
+    <div class="bg-cream dark:bg-[#24150b] w-full max-w-4xl max-h-[92vh] rounded-2xl border-2 border-amber shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-4 py-3 bg-gradient-to-r from-espresso to-copper text-cream flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 id="gameTitle" class="font-bold text-base truncate">Jogo</h3>
+          <p id="gameSubtitle" class="text-xs opacity-80 truncate">Descrição</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="quizTimerBadge" class="hidden px-2.5 py-1 rounded-full bg-gold text-espresso font-black text-xs">⏱️ 10s</span>
+          <button id="btnCloseGame" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-sm font-bold">✕ Fechar</button>
+        </div>
+      </div>
+      <div id="gameBody" class="p-4 overflow-y-auto flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Overlay Central de Resposta / Feedback -->
+  <div id="centerAnswerOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-[#2a190e] border-2 border-gold rounded-2xl p-6 max-w-md w-full text-center shadow-2xl animate-pop">
+      <div id="overlayBadge" class="inline-block px-3 py-1 rounded-full text-xs font-bold mb-2 bg-gold/25 text-espresso dark:text-gold">RESPOSTA</div>
+      <h4 id="overlayTitle" class="text-xl font-black mb-2">Resposta</h4>
+      <p id="overlayRef" class="text-sm font-semibold text-bronze dark:text-gold mb-4">Referência</p>
+      <button id="btnCloseOverlay" class="px-5 py-2 rounded-xl bg-amber text-white font-bold hover:bg-bronze transition">Continuar</button>
+    </div>
+  </div>
+
+  <!-- Modal Tutorial (Primeiro Acesso) -->
+  <div id="tutorialModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+    <div class="bg-cream dark:bg-[#2a190e] border-2 border-gold rounded-2xl p-6 max-w-lg w-full shadow-2xl">
+      <h2 class="text-xl font-black mb-2">👋 Bem-vindo à Arena &amp; Palavra!</h2>
+      <ol class="list-decimal list-inside space-y-2 text-sm mb-5 opacity-90">
+        <li><strong>2 a 8 Jogadores:</strong> Adicione ou remova participantes; cada um recebe um lado fixo (A a H).</li>
+        <li><strong>Placar de 0 a 10:</strong> Cada vitória em um mapa vale +1 ponto (máximo 10).</li>
+        <li><strong>Timer do Host:</strong> O Jogador 1 ajusta o tempo das perguntas bíblicas, Damas, cálculo rápido e Stop!.</li>
+        <li><strong>Respostas Centrais:</strong> Todas as respostas bíblicas aparecem no centro com a referência exata.</li>
+      </ol>
+      <button id="btnCloseTutorial" class="w-full py-2.5 rounded-xl bg-gold text-espresso font-extrabold hover:bg-amber transition">
+        Começar a Jogar
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal SQL -->
+  <div id="sqlModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+    <div class="bg-cream dark:bg-[#2a190e] border-2 border-amber rounded-2xl p-5 max-w-3xl w-full max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-base">🗄️ Schema SQL Relacional (66 Livros + NVI)</h3>
+        <button id="btnCloseSql" class="px-2.5 py-1 rounded bg-copper/20 font-bold text-xs">Fechar</button>
+      </div>
+      <p class="text-xs opacity-75 mb-2">Arquivo completo disponível em <code>sql/bible_db.sql</code>.</p>
+      <pre class="flex-1 overflow-auto bg-[#1b1109] text-cream text-xs p-3 rounded-xl border border-amber/30">CREATE TABLE testamentos (id INT PRIMARY KEY, nome VARCHAR(40) NOT NULL UNIQUE);
+CREATE TABLE categorias (id INT PRIMARY KEY, testamento_id INT NOT NULL, nome VARCHAR(60) NOT NULL);
+CREATE TABLE livros (id INT PRIMARY KEY, nome VARCHAR(60) NOT NULL UNIQUE, abreviacao VARCHAR(10) NOT NULL, capitulos INT NOT NULL, categoria_id INT NOT NULL);
+CREATE TABLE versiculos_nvi (id INT PRIMARY KEY, livro_id INT NOT NULL, capitulo INT NOT NULL, versiculo INT NOT NULL, texto TEXT NOT NULL, palavra_oculta VARCHAR(60) NOT NULL);
+CREATE TABLE perguntas (id INT PRIMARY KEY, livro_id INT, tipo VARCHAR(30) NOT NULL, enunciado TEXT NOT NULL, resposta VARCHAR(255) NOT NULL, referencia VARCHAR(100) NOT NULL);</pre>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/curiosities_db.js"></script>
+  <script src="js/quotes_db.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
